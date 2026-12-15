@@ -1,0 +1,2 @@
+<div><strong>{{ u.get_full_name|default:u.username }}</strong></div>
+<div class="muted small">@{{ u.username }}{% if u.profile %} · {{ u.profile.role_label }}{% endif %}{% if u.profile.phone %} · {{ u.profile.phone }}{% endif %}</div>

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load humanize_uz %}
+{% block title %}Kitoblar — ZarKitob{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <span class="hero-eyebrow">📖 Elektron katalog</span>
+  <h1>Kerakli kitobni <em>bir zumda</em> toping</h1>
+  <p class="lead-text">Kutubxona fondidagi barcha kitoblar bir joyda. Kitob qolmagan bo'lsa ham, u hozir kimda ekanini ko'rasiz.</p>
+  <form method="get" class="hero-search" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Kitob nomi, muallif yoki inventar raqami..." aria-label="Qidirish">
+    {% for key, value in request.GET.items %}{% if key != "q" and key != "page" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <button type="submit" class="btn btn-accent">Qidirish</button>
+  </form>
+</section>
+
+<section class="bento">
+  <div class="stat"><span class="stat-icon">📚</span><div class="stat-value">{{ stats.books|space_thousands }}</div><div class="stat-label">Noyob kitoblar</div></div>
+  <div class="stat"><span class="stat-icon">🏷️</span><div class="stat-value">{{ stats.copies|space_thousands }}</div><div class="stat-label">Jami nusxalar</div></div>
+  <div class="stat"><span class="stat-icon">✍️</span><div class="stat-value">{{ stats.authors|space_thousands }}</div><div class="stat-label">Mualliflar</div></div>
+  <div class="stat"><span class="stat-icon">🤝</span><div class="stat-value">{{ stats.borrowed|space_thousands }}</div><div class="stat-label">Hozir o'quvchilarda</div></div>
+</section>
+
+<form method="get" class="card filters">
+  <details {% if active_filters %}open{% endif %}>
+    <summary>
+      <span>⚙️ Filtrlar va saralash{% if active_filters %}<span class="filter-count">{{ active_filters }}</span>{% endif %}</span>
+      <span class="chev">▾</span>
+    </summary>
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    {% if selected_letter %}<input type="hidden" name="letter" value="{{ selected_letter }}">{% endif %}
+    <div class="filters-row">
+      <div class="field grow">
+        <label for="section">Bo'lim</label>
+        <select id="section" name="section">
+          <option value="">Barcha bo'limlar</option>
+          {% for s in sections %}
+            <option value="{{ s.pk }}" {% if selected_section == s.pk|stringformat:"d" %}selected{% endif %}>{{ s.name|capfirst|truncatechars:70 }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="language">Tili</label>
+        <select id="language" name="language">
+          <option value="">Barcha tillar</option>
+          {% for lang in languages %}
+            <option value="{{ lang }}" {% if selected_language == lang %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="sort">Saralash</label>
+        <select id="sort" name="sort">
+          {% for key, label in sort_options %}
+            <option value="{{ key }}" {% if selected_sort == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="filters-row">
+      <div class="field grow">
+        <label for="author">Adib</label>
+        <select id="author" name="author">
+          <option value="">Barcha adiblar</option>
+          {% for a in authors %}
+            <option value="{{ a.pk }}" {% if selected_author == a.pk|stringformat:"d" %}selected{% endif %}>{{ a.name|truncatechars:70 }} ({{ a.book_count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="filters-row between">
+      <label class="checkbox">
+        <input type="checkbox" name="available" value="1" {% if only_available %}checked{% endif %}>
+        Faqat mavjud kitoblar
+      </label>
+      <div>
+        <a href="{% url 'library:book_list' %}" class="btn btn-ghost">Tozalash</a>
+        <button type="submit" class="btn">Qo'llash</button>
+      </div>
+    </div>
+  </details>
+</form>
+
+<nav class="letters" aria-label="Alifbo bo'yicha">
+  <span class="muted">Alifbo</span>
+  <a href="?{{ letter_qs }}" class="letter{% if not selected_letter %} active{% endif %}">Barchasi</a>
+  {% for group in letter_groups %}
+    <span class="letter-sep"></span>
+    {% for l in group %}
+      <a href="?{% if letter_qs %}{{ letter_qs }}&amp;{% endif %}letter={{ l|urlencode }}"
+         class="letter{% if selected_letter == l %} active{% endif %}">{{ l }}</a>
+    {% endfor %}
+  {% endfor %}
+</nav>
+
+<div class="results-bar">
+  <div><strong>{{ total_found|space_thousands }}</strong> <span class="muted">ta kitob topildi{% if q %} — «{{ q }}»{% endif %}</span></div>
+  {% if page.paginator.num_pages > 1 %}<span class="muted small">{{ page.number }}-sahifa / {{ page.paginator.num_pages }}</span>{% endif %}
+</div>
+
+{% if page.object_list %}
+  <div class="grid">
+    {% for book in page %}
+      <a href="{% url 'library:book_detail' book.pk %}" class="book-card">
+        <div class="book-cover tone-{{ book.cover_tone }}">{{ book.first_letter }}</div>
+        <div class="book-info">
+          <h3 title="{{ book.title }}">{{ book.title }}</h3>
+          <p class="muted small">{{ book.author.name|truncatechars:60 }}</p>
+          <p>
+            {% if book.year %}<span class="chip">{{ book.year }}</span>{% endif %}
+            {% if book.language %}<span class="chip">{{ book.language }}</span>{% endif %}
+          </p>
+          {% if book.available > 0 %}
+            <span class="badge badge-ok">Mavjud: {{ book.available }} / {{ book.total_copies }}</span>
+          {% else %}
+            <span class="badge badge-no">Qolmagan — {{ book.borrowed_count }} kishida</span>
+          {% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if page.has_other_pages %}
+    <nav class="pagination">
+      {% if page.has_previous %}
+        <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page=1">«</a>
+        <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">‹ Oldingi</a>
+      {% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}
+        <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">Keyingi ›</a>
+        <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.paginator.num_pages }}">»</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card empty-state">
+    <span class="big-emoji">🔍</span>
+    Hech narsa topilmadi. Boshqa so'z bilan izlab ko'ring yoki <a href="{% url 'library:book_list' %}">filtrlarni tozalang</a>.
+  </div>
+{% endif %}
+{% endblock %}

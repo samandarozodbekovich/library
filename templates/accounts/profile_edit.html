@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Profilni tahrirlash{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Profilni tahrirlash</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button type="submit" class="btn btn-block">Saqlash</button>
+  </form>
+  <p class="center"><a href="{% url 'accounts:profile' %}">Bekor qilish</a></p>
+</div>
+{% include "_role_group_toggle.html" %}
+{% endblock %}

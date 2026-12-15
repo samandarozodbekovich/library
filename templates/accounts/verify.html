@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Emailni tasdiqlash{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Emailni tasdiqlang</h1>
+  <p class="muted"><strong>{{ pending_email }}</strong> manziliga yuborilgan 6 xonali kodni kiriting.</p>
+  <p class="hint">Hozircha kod emailga emas, server ishlayotgan terminal (console) ga chiqariladi.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button type="submit" class="btn btn-block">Tasdiqlash</button>
+  </form>
+  <form method="post" action="{% url 'accounts:resend_code' %}" class="center">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-link">Kodni qayta yuborish</button>
+  </form>
+</div>
+{% endblock %}

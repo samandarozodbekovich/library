@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Kitob berish — {{ borrow.book.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'library:librarian' %}" class="back-link">← Kutubxonachi paneli</a>
+<h1>Kitob berish</h1>
+
+<div class="issue-layout">
+  <!-- Foydalanuvchi ma'lumotlari -->
+  <section class="card member-card">
+    <div class="member-head">
+      <div class="avatar avatar-sm">{{ member.first_name|default:member.username|first|upper }}</div>
+      <div>
+        <h2 class="member-name">{{ member.get_full_name|default:member.username }}</h2>
+        <div class="muted small">@{{ member.username }}</div>
+        {% if profile %}<span class="badge {% if profile.is_student %}badge-ok{% else %}badge-role{% endif %}">{{ profile.role_label }}</span>{% endif %}
+      </div>
+    </div>
+
+    <table class="info-table">
+      <tr><th>Telefon</th><td>{% if profile.phone %}<a href="tel:{{ profile.phone }}">{{ profile.phone }}</a>{% else %}—{% endif %}</td></tr>
+      <tr><th>Email</th><td>{% if member.email %}<a href="mailto:{{ member.email }}">{{ member.email }}</a>{% else %}—{% endif %}</td></tr>
+      {% if profile.is_student %}<tr><th>Guruh</th><td>{{ profile.group|default:"—" }}</td></tr>{% endif %}
+      <tr><th>Ro'yxatdan o'tgan</th><td>{{ member.date_joined|date:"d.m.Y" }}</td></tr>
+    </table>
+
+    <div class="mini-stats">
+      <div class="mini-stat"><b>{{ holding|length }}</b><span>Hozir qo'lida</span></div>
+      <div class="mini-stat{% if overdue_count %} danger{% endif %}"><b>{{ overdue_count }}</b><span>Muddati o'tgan</span></div>
+      <div class="mini-stat"><b>{{ returned_count }}</b><span>Qaytargan</span></div>
+      <div class="mini-stat{% if late_returns %} warn{% endif %}"><b>{{ late_returns }}</b><span>Kechikib qaytargan</span></div>
+    </div>
+
+    {% if overdue_count %}
+      <div class="alert alert-error">⚠ Bu foydalanuvchida muddati o'tgan kitob bor.</div>
+    {% endif %}
+
+    {% if holding %}
+      <h3 class="section-title">Hozir qo'lidagi kitoblar</h3>
+      <ul class="plain-list">
+        {% for b in holding %}
+          <li>
+            <a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title|truncatechars:50 }}</a>
+            {% if b.copy %}<span class="inv-tag">inv. {{ b.copy.inventory_number }}</span>{% endif %}
+            <span class="muted small">— {{ b.due_date|date:"d.m.Y" }} gacha</span>
+            {% if b.is_overdue %}<span class="badge badge-no">O'tgan</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <!-- Kitob va sanalar -->
+  <section class="card">
+    <div class="issue-book">
+      <div class="book-cover tone-{{ borrow.book.cover_tone }}">{{ borrow.book.first_letter }}</div>
+      <div>
+        <h2 class="member-name"><a href="{% url 'library:book_detail' borrow.book.pk %}">{{ borrow.book.title }}</a></h2>
+        <div class="muted small">{{ borrow.book.author.name }}</div>
+        <div class="muted small">So'rov: {{ borrow.requested_at|date:"d.m.Y H:i" }}</div>
+        <span class="badge badge-ok">Mavjud: {{ borrow.book.available_copies }} / {{ borrow.book.total_copies }} (bu so'rov band qilgan)</span>
+        {% if form.free_copies %}<span class="badge">Javonda: {{ form.free_copies|length }} ta nusxa</span>{% endif %}
+      </div>
+    </div>
+
+    <form method="post" novalidate class="issue-form">
+      {% csrf_token %}
+      {% include "_form_fields.html" %}
+      <div class="quick-dates">
+        <span class="muted small">Tez tanlash:</span>
+        <button type="button" class="chip-btn" data-days="7">1 hafta</button>
+        <button type="button" class="chip-btn" data-days="{{ borrow_days }}">{{ borrow_days }} kun</button>
+        <button type="button" class="chip-btn" data-days="30">1 oy</button>
+        <button type="button" class="chip-btn" data-days="90">3 oy</button>
+      </div>
+      <button type="submit" class="btn btn-block">✅ Kitobni berish</button>
+    </form>
+
+    <details class="reject-box reject-block">
+      <summary class="btn btn-small btn-danger-ghost">So'rovni rad etish</summary>
+      <form method="post" action="{% url 'library:librarian_reject' borrow.pk %}" class="reject-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'library:librarian' %}">
+        <input type="text" name="note" maxlength="255" placeholder="Sababi (ixtiyoriy)">
+        <button type="submit" class="btn btn-small btn-danger">Rad etish</button>
+      </form>
+    </details>
+  </section>
+</div>
+
+<script>
+  // Tez tanlash: olish sanasidan N kun keyingi sanani muddatga qo'yadi
+  (function () {
+    var from = document.getElementById("id_borrowed_at");
+    var due = document.getElementById("id_due_date");
+    document.querySelectorAll(".chip-btn[data-days]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var start = from && from.value ? new Date(from.value) : new Date();
+        start.setDate(start.getDate() + parseInt(btn.dataset.days, 10));
+        var pad = function (n) { return String(n).padStart(2, "0"); };
+        due.value = start.getFullYear() + "-" + pad(start.getMonth() + 1) + "-" + pad(start.getDate());
+      });
+    });
+  })();
+</script>
+{% endblock %}

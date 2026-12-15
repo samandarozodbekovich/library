@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-label="ZarKitob">
+  <defs>
+    <linearGradient id="zk-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3f37"/>
+      <stop offset="1" stop-color="#13917c"/>
+    </linearGradient>
+    <linearGradient id="zk-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#e8964b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#zk-bg)"/>
+  <path d="M20 40c14-6 28-6 42 2v52c-14-7-28-7-42-1z" fill="#ffffff" opacity=".96"/>
+  <path d="M108 40c-14-6-28-6-42 2v52c14-7 28-7 42-1z" fill="#ffffff" opacity=".86"/>
+  <path d="M62 42h4v52h-4z" fill="#0b3f37" opacity=".18"/>
+  <path d="M36 52h54L40 86h54" fill="none" stroke="url(#zk-gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 26h10v26l-5-4-5 4z" fill="#d9653b"/>
+  <!-- So'z belgisi -->
+  <text x="152" y="84" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="68" font-weight="600" letter-spacing="-1">
+    <tspan fill="#c9772f">Zar</tspan><tspan fill="#0e3f37">Kitob</tspan>
+  </text>
+  <text x="155" y="112" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" fill="#78716c" letter-spacing="1.2">KITOBNI TOPING — KIMDA EKANINI BILING</text>
+</svg>

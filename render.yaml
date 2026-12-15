@@ -1,0 +1,30 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> shu repozitoriyni tanlang.
+services:
+  - type: web
+    name: zarkitob
+    runtime: python
+    # free rejada disk yo'q va SMTP (Gmail) porti yopiq. Starter rejada ikkalasi ham ishlaydi.
+    plan: starter
+    buildCommand: bash build.sh
+    startCommand: bash scripts/render_start.sh
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "0"
+      - key: ADMIN_URL
+        sync: false   # Dashboard'da o'zingiz kiritasiz, masalan boshqaruv-7k2p/
+      - key: SQLITE_PATH
+        value: /var/data/db.sqlite3
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: SITE_URL
+        sync: false   # masalan https://zarkitob.onrender.com
+    disk:
+      name: zarkitob-data
+      mountPath: /var/data
+      sizeGB: 1

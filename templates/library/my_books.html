@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Mening kitoblarim{% endblock %}
+{% block content %}
+<h1>Mening kitoblarim</h1>
+
+{% if requested %}
+  <div class="card">
+    <h2>⏳ Tasdiq kutayotgan so'rovlarim</h2>
+    <p class="muted small">Kutubxonachi tasdiqlagach, kitobni kutubxonadan olasiz.</p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>So'rov vaqti</th><th></th></tr></thead>
+      <tbody>
+        {% for b in requested %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title }}</a>
+              <span class="muted small">— {{ b.book.author.name }}</span></td>
+            <td>{{ b.requested_at|date:"d.m.Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'library:cancel' b.book.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'library:my_books' %}">
+                <button type="submit" class="btn btn-small btn-ghost">Bekor qilish</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <h2>📚 Hozir menda</h2>
+  {% if active %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Olgan sana</th><th>Muddati</th><th></th></tr></thead>
+      <tbody>
+        {% for b in active %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title }}</a>
+              <span class="muted small">— {{ b.book.author.name }}</span>
+              {% if b.copy %}<span class="inv-tag">inv. {{ b.copy.inventory_number }}</span>{% endif %}</td>
+            <td>{{ b.borrowed_at|date:"d.m.Y" }}</td>
+            <td>{{ b.due_date|date:"d.m.Y" }}{% if b.is_overdue %} <span class="badge badge-no">Muddati o'tgan</span>{% endif %}</td>
+            <td>
+              {% if b.status == "return_requested" %}
+                <span class="badge badge-wait">Qaytarish tasdiqlanmoqda</span>
+              {% else %}
+                <form method="post" action="{% url 'library:return' b.book.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'library:my_books' %}">
+                  <button type="submit" class="btn btn-small btn-ghost">Qaytarish so'rovi</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="big-emoji">📭</span>Sizda hozir kitob yo'q. <a href="{% url 'library:book_list' %}">Kitob tanlang</a>.</div>
+  {% endif %}
+</div>
+
+{% if history %}
+  <div class="card">
+    <h2>🗂 Tarix</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Holati</th><th>Olgan</th><th>Qaytargan</th></tr></thead>
+      <tbody>
+        {% for b in history %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title }}</a></td>
+            <td>
+              <span class="badge {% if b.status == 'returned' %}badge-ok{% elif b.status == 'rejected' %}badge-no{% endif %}">{{ b.get_status_display }}</span>
+              {% if b.note %}<div class="muted small">Sabab: {{ b.note }}</div>{% endif %}
+            </td>
+            <td>{{ b.borrowed_at|date:"d.m.Y"|default:"—" }}</td>
+            <td>{{ b.returned_at|date:"d.m.Y"|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+{% endif %}
+{% endblock %}

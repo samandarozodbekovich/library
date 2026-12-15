@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Kutubxonachi paneli{% endblock %}
+{% block content %}
+<h1>Kutubxonachi paneli</h1>
+
+<section class="bento">
+  <a class="stat stat-link{% if tab == 'requests' %} stat-active{% endif %}" href="?tab=requests">
+    <span class="stat-icon">📝</span><div class="stat-value">{{ counts.requests }}</div><div class="stat-label">Olish so'rovlari</div>
+  </a>
+  <a class="stat stat-link{% if tab == 'returns' %} stat-active{% endif %}" href="?tab=returns">
+    <span class="stat-icon">↩️</span><div class="stat-value">{{ counts.returns }}</div><div class="stat-label">Qaytarish so'rovlari</div>
+  </a>
+  <a class="stat stat-link{% if tab == 'active' %} stat-active{% endif %}" href="?tab=active">
+    <span class="stat-icon">📚</span><div class="stat-value">{{ counts.active }}</div><div class="stat-label">Foydalanuvchilarda</div>
+  </a>
+  <a class="stat stat-link{% if tab == 'history' %} stat-active{% endif %}" href="?tab=history">
+    <span class="stat-icon">⏰</span><div class="stat-value">{{ counts.overdue }}</div><div class="stat-label">Muddati o'tgan · tarix</div>
+  </a>
+</section>
+
+<div class="card reminder-bar">
+  <div>
+    <strong>📧 Email eslatmalar</strong>
+    {% if email_live %}<span class="badge badge-ok">Gmail ulangan</span>{% else %}<span class="badge badge-wait">Gmail sozlanmagan — xatlar terminalga chiqadi</span>{% endif %}
+    <div class="muted small">
+      Muddatga {{ reminder_days }} kun qolganda va muddat o'tganda foydalanuvchiga bir martadan xat ketadi
+      (Celery avtomatik yuboradi; tugma — darhol yuborish uchun).
+      {% if reminders_pending %}Hozir yuborilmagan: <b>{{ reminders_pending }} ta</b>.{% else %}Hozir yuboriladigan eslatma yo'q.{% endif %}
+    </div>
+  </div>
+  <form method="post" action="{% url 'library:librarian_reminders' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="btn btn-small{% if not reminders_pending %} btn-ghost{% endif %}">Eslatmalarni yuborish</button>
+  </form>
+</div>
+
+<form method="get" class="card filters-inline">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Kitob, foydalanuvchi, guruh yoki inventar raqami...">
+  <button type="submit" class="btn">Qidirish</button>
+  {% if q %}<a href="?tab={{ tab }}" class="btn btn-ghost">Tozalash</a>{% endif %}
+</form>
+
+<div class="card">
+{% if tab == "returns" %}
+  <h2>↩️ Qaytarish so'rovlari</h2>
+  <p class="muted small">Foydalanuvchi kitobni topshirganda «Qabul qilish» tugmasini bosing.</p>
+  {% if returns %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Foydalanuvchi</th><th>Berilgan</th><th>Muddati</th><th>So'ralgan</th><th></th></tr></thead>
+      <tbody>
+        {% for b in returns %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title|truncatechars:60 }}</a>{% if b.copy %} <span class="inv-tag">inv. {{ b.copy.inventory_number }}</span>{% endif %}</td>
+            <td>{% include "library/_user_cell.html" with u=b.user %}</td>
+            <td>{{ b.borrowed_at|date:"d.m.Y" }}</td>
+            <td>{{ b.due_date|date:"d.m.Y" }}{% if b.is_overdue %} <span class="badge badge-no">O'tgan</span>{% endif %}</td>
+            <td>{{ b.return_requested_at|date:"d.m.Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'library:librarian_return' b.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-small">✅ Qabul qilish</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="big-emoji">✨</span>Qaytarish so'rovlari yo'q.</div>
+  {% endif %}
+
+{% elif tab == "active" %}
+  <h2>📚 Hozir foydalanuvchilarda</h2>
+  <p class="muted small">Foydalanuvchi so'rov yubormasdan kitobni olib kelsa ham, shu yerdan qabul qilishingiz mumkin.</p>
+  {% if active %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Foydalanuvchi</th><th>Berilgan</th><th>Muddati</th><th></th></tr></thead>
+      <tbody>
+        {% for b in active %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title|truncatechars:60 }}</a>{% if b.copy %} <span class="inv-tag">inv. {{ b.copy.inventory_number }}</span>{% endif %}</td>
+            <td>{% include "library/_user_cell.html" with u=b.user %}</td>
+            <td>{{ b.borrowed_at|date:"d.m.Y" }}</td>
+            <td>{{ b.due_date|date:"d.m.Y" }}{% if b.is_overdue %} <span class="badge badge-no">O'tgan</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'library:librarian_return' b.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-small btn-ghost">Qabul qilish</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="big-emoji">📭</span>Hozir hech kimda kitob yo'q.</div>
+  {% endif %}
+
+{% elif tab == "history" %}
+  <h2>🗂 So'nggi amallar</h2>
+  {% if history %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Foydalanuvchi</th><th>Holati</th><th>Bergan / rad etgan</th><th>Qabul qilgan</th><th>Sana</th></tr></thead>
+      <tbody>
+        {% for b in history %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title|truncatechars:50 }}</a>{% if b.copy %} <span class="inv-tag">inv. {{ b.copy.inventory_number }}</span>{% endif %}</td>
+            <td>{% include "library/_user_cell.html" with u=b.user %}</td>
+            <td>
+              <span class="badge {% if b.status == 'returned' %}badge-ok{% else %}badge-no{% endif %}">{{ b.get_status_display }}</span>
+              {% if b.note %}<div class="muted small">{{ b.note }}</div>{% endif %}
+            </td>
+            <td>{{ b.issued_by.username|default:"—" }}</td>
+            <td>{{ b.received_by.username|default:"—" }}</td>
+            <td>{{ b.returned_at|default:b.requested_at|date:"d.m.Y" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="big-emoji">🗂</span>Hali amallar yo'q.</div>
+  {% endif %}
+
+{% else %}
+  <h2>📝 Olish so'rovlari</h2>
+  <p class="muted small">«Berish…» tugmasi foydalanuvchi ma'lumotlarini ochadi — u yerda olish vaqti va topshirish muddatini belgilaysiz (odatda {{ borrow_days }} kun).</p>
+  {% if requests %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kitob</th><th>Foydalanuvchi</th><th>So'rov vaqti</th><th></th></tr></thead>
+      <tbody>
+        {% for r in requests %}
+          <tr>
+            <td><a href="{% url 'library:book_detail' r.book.pk %}">{{ r.book.title|truncatechars:60 }}</a>
+              <div class="muted small">{{ r.book.author.name|truncatechars:40 }}</div></td>
+            <td>{% include "library/_user_cell.html" with u=r.user %}</td>
+            <td>{{ r.requested_at|date:"d.m.Y H:i" }}</td>
+            <td>{% include "library/_librarian_request_actions.html" with r=r %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="big-emoji">✨</span>Yangi so'rovlar yo'q.</div>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

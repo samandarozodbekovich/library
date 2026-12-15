@@ -1,0 +1,14 @@
+<script>
+  // Guruh maydoni faqat "O'quvchi" uchun ko'rinadi
+  (function () {
+    var groupField = document.getElementById("field-group");
+    var radios = document.querySelectorAll('input[name="role"]');
+    if (!groupField || !radios.length) return;
+    function update() {
+      var checked = document.querySelector('input[name="role"]:checked');
+      groupField.style.display = checked && checked.value !== "student" ? "none" : "";
+    }
+    radios.forEach(function (r) { r.addEventListener("change", update); });
+    update();
+  })();
+</script>

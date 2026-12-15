@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="ZarKitob">
+  <defs>
+    <linearGradient id="zk-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3f37"/>
+      <stop offset="1" stop-color="#13917c"/>
+    </linearGradient>
+    <linearGradient id="zk-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#e8964b"/>
+    </linearGradient>
+  </defs>
+  <!-- Fon: yumaloq kvadrat -->
+  <rect width="128" height="128" rx="32" fill="url(#zk-bg)"/>
+  <!-- Ochiq kitob: chap va o'ng sahifalar -->
+  <path d="M20 40c14-6 28-6 42 2v52c-14-7-28-7-42-1z" fill="#ffffff" opacity=".96"/>
+  <path d="M108 40c-14-6-28-6-42 2v52c14-7 28-7 42-1z" fill="#ffffff" opacity=".86"/>
+  <!-- Kitob umurtqasi soyasi -->
+  <path d="M62 42h4v52h-4z" fill="#0b3f37" opacity=".18"/>
+  <!-- Oltin "Z" — Zarafshon (zar) -->
+  <path d="M36 52h54L40 86h54" fill="none" stroke="url(#zk-gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Xatcho'p lentasi -->
+  <path d="M90 26h10v26l-5-4-5 4z" fill="#d9653b"/>
+</svg>

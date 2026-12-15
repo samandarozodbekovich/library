@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+# db.sqlite3 ataylab gitga qo'shiladi (Render'ga baza bilan birga chiqarish uchun)
+staticfiles/
+admin_hisob.txt
+logs/
+tools/
+celerybeat-schedule*
+.env

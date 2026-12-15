@@ -1,0 +1,12 @@
+<div class="row-actions">
+  <a href="{% url 'library:librarian_approve' r.pk %}" class="btn btn-small">✅ Berish…</a>
+  <details class="reject-box">
+    <summary class="btn btn-small btn-danger-ghost">Rad etish</summary>
+    <form method="post" action="{% url 'library:librarian_reject' r.pk %}" class="reject-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="text" name="note" maxlength="255" placeholder="Sababi (ixtiyoriy)">
+      <button type="submit" class="btn btn-small btn-danger">Rad etish</button>
+    </form>
+  </details>
+</div>

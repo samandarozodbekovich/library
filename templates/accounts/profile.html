@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Mening profilim{% endblock %}
+{% block content %}
+{% with p=profile_user.profile %}
+<div class="card profile">
+  <div class="avatar">{{ profile_user.first_name|default:profile_user.username|first|upper }}</div>
+  <div class="profile-body">
+    <h1>{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+    <p class="muted">@{{ profile_user.username }}</p>
+    <p><span class="badge {% if p.is_student %}badge-ok{% elif p.is_pending_librarian %}badge-wait{% else %}badge-role{% endif %}">{{ p.role_label }}</span></p>
+    {% if p.is_pending_librarian %}
+      <p class="hint">⏳ Kutubxonachi rolingiz admin tasdig'ini kutmoqda. Tasdiqlangach, menyuda «Kutubxonachi» paneli paydo bo'ladi.</p>
+    {% elif p.is_librarian %}
+      <p><a href="{% url 'library:librarian' %}" class="btn btn-small">Kutubxonachi paneliga o'tish →</a></p>
+    {% endif %}
+
+    <table class="info-table">
+      <tr><th>Rol</th><td>{{ p.get_role_display }}</td></tr>
+      {% if p.is_student %}<tr><th>Guruh</th><td>{{ p.group|default:"—" }}</td></tr>{% endif %}
+      <tr><th>Email</th><td>{{ profile_user.email|default:"—" }}</td></tr>
+      <tr><th>Telefon</th><td>{{ p.phone|default:"—" }}</td></tr>
+      <tr><th>Ro'yxatdan o'tgan</th><td>{{ profile_user.date_joined|date:"d.m.Y" }}</td></tr>
+      <tr><th>Jami olingan kitoblar</th><td>{{ total_borrows }}</td></tr>
+    </table>
+
+    <a href="{% url 'accounts:profile_edit' %}" class="btn">Tahrirlash</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Hozir mendagi kitoblar</h2>
+  {% if active_borrows %}
+    <ul class="plain-list">
+      {% for b in active_borrows %}
+        <li>
+          <a href="{% url 'library:book_detail' b.book.pk %}">{{ b.book.title }}</a>
+          <span class="muted small">— {{ b.book.author.name }}{% if b.due_date %}, qaytarish: {{ b.due_date|date:"d.m.Y" }}{% endif %}</span>
+          {% if b.status != "active" %}<span class="badge badge-wait">{{ b.get_status_display }}</span>{% endif %}
+          {% if b.is_overdue %}<span class="badge badge-no">Muddati o'tgan</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Sizda hozir kitob yo'q.</p>
+  {% endif %}
+  <p><a href="{% url 'library:my_books' %}">Barcha kitoblarim va tarix ›</a></p>
+</div>
+{% endwith %}
+{% endblock %}

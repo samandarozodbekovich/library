@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} — ZarKitob{% endblock %}
+{% block content %}
+<a href="{% url 'library:book_list' %}" class="back-link">← Barcha kitoblar</a>
+
+<div class="card detail">
+  <div class="book-cover big tone-{{ book.cover_tone }}">{{ book.first_letter }}</div>
+  <div class="detail-body">
+    <h1>{{ book.title }}</h1>
+    <p class="lead">
+      <a href="{% url 'library:book_list' %}?author={{ book.author.pk }}">{{ book.author.name }}</a>
+    </p>
+    <table class="info-table">
+      {% if book.publication %}<tr><th>Nashriyot / nashr</th><td>{{ book.publication }}</td></tr>{% endif %}
+      {% if book.year %}<tr><th>Nashr yili</th><td>{{ book.year }}</td></tr>{% endif %}
+      {% if book.language %}<tr><th>Tili</th><td>{{ book.language }}</td></tr>{% endif %}
+      {% if book.genre %}<tr><th>Janr</th><td>{{ book.genre }}</td></tr>{% endif %}
+      <tr><th>Jami nusxalar</th><td>{{ book.total_copies }}</td></tr>
+    </table>
+    {% if book.description %}<p>{{ book.description|linebreaksbr }}</p>{% endif %}
+
+    <div class="detail-actions">
+      {% if book.available > 0 %}
+        <span class="badge badge-ok">Kutubxonada mavjud: {{ book.available }} / {{ book.total_copies }}</span>
+      {% else %}
+        <span class="badge badge-no">Kutubxonada qolmagan (jami {{ book.total_copies }} nusxa)</span>
+      {% endif %}
+    </div>
+
+    <div class="detail-actions">
+    {% if user.is_authenticated %}
+      {% if my_borrow.status == "requested" %}
+        <span class="status-note status-wait">⏳ So'rovingiz kutubxonachi tasdig'ini kutmoqda</span>
+        <form method="post" action="{% url 'library:cancel' book.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-small">So'rovni bekor qilish</button>
+        </form>
+      {% elif my_borrow.status == "active" %}
+        <span class="status-note">📌 Bu kitob sizda. Qaytarish muddati: <strong>{{ my_borrow.due_date|date:"d.m.Y" }}</strong>{% if my_borrow.copy %} · Inventar raqami: <strong>{{ my_borrow.copy.inventory_number }}</strong>{% endif %}</span>
+        <form method="post" action="{% url 'library:return' book.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost">Qaytarish so'rovi</button>
+        </form>
+      {% elif my_borrow.status == "return_requested" %}
+        <span class="status-note status-wait">⏳ Qaytarish so'rovi yuborildi — kitobni kutubxonachiga topshiring</span>
+      {% elif book.available > 0 %}
+        <form method="post" action="{% url 'library:borrow' book.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn">📥 Kitobni olish so'rovi</button>
+        </form>
+        <span class="muted small">Kitob kutubxonachi tasdiqlagandan keyin beriladi.</span>
+      {% endif %}
+    {% else %}
+      <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Kitobni olish uchun kiring</a>
+    {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if holders %}
+  <div class="card {% if book.available <= 0 %}card-warning{% endif %}">
+    {% if book.available <= 0 %}
+      <h2>Bu kitob hozir quyidagi foydalanuvchilarda</h2>
+      <p class="muted">Kutubxonada nusxa qolmagan. Kitobni ulardan biri qaytarishini kutishingiz yoki ular bilan bog'lanishingiz mumkin.</p>
+    {% else %}
+      <h2>Bu kitobni hozir o'qiyotganlar</h2>
+    {% endif %}
+    <div class="table-wrap"><table class="table">
+      <thead>
+        <tr><th>Foydalanuvchi</th><th>Rol / guruh</th><th>Inventar №</th><th>Olgan sana</th><th>Qaytarish muddati</th>{% if is_librarian %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for b in holders %}
+          <tr>
+            <td>
+              {{ b.user.get_full_name|default:b.user.username }}
+              <span class="muted small">@{{ b.user.username }}</span>
+              {% if b.user == user %}<span class="badge">Siz</span>{% endif %}
+            </td>
+            <td>{{ b.user.profile.role_label|default:"—" }}</td>
+            <td>{% if b.copy %}<span class="inv-tag">{{ b.copy.inventory_number|default:"—" }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td>{{ b.borrowed_at|date:"d.m.Y" }}</td>
+            <td>
+              {{ b.due_date|date:"d.m.Y" }}
+              {% if b.is_overdue %}<span class="badge badge-no">Muddati o'tgan</span>{% endif %}
+              {% if b.status == "return_requested" %}<span class="badge badge-wait">Qaytarmoqda</span>{% endif %}
+            </td>
+            {% if is_librarian %}
+              <td>
+                <form method="post" action="{% url 'library:librarian_return' b.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" class="btn btn-small btn-ghost">✅ Qabul qilish</button>
+                </form>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+{% endif %}
+
+{% if is_librarian and pending_requests %}
+  <div class="card">
+    <h2>📝 Olish so'rovlari ({{ pending_requests|length }})</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Foydalanuvchi</th><th>Rol / guruh</th><th>So'rov vaqti</th><th></th></tr></thead>
+      <tbody>
+        {% for r in pending_requests %}
+          <tr>
+            <td>{{ r.user.get_full_name|default:r.user.username }} <span class="muted small">@{{ r.user.username }}</span></td>
+            <td>{{ r.user.profile.role_label|default:"—" }}</td>
+            <td>{{ r.requested_at|date:"d.m.Y H:i" }}</td>
+            <td>{% include "library/_librarian_request_actions.html" with r=r %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+{% endif %}
+
+{% if copies %}
+  <div class="card">
+    <details {% if copies|length <= 10 %}open{% endif %}>
+      <summary><h2 class="inline-h">Inventar raqamlari ({{ copies|length }} ta nusxa{% if held_copies %}, {{ held_copies }} tasi berilgan{% endif %})</h2></summary>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Daftardagi №</th><th>Inventar raqami</th><th>Bo'lim</th><th>Holati</th></tr></thead>
+        <tbody>
+          {% for c in copies %}
+            <tr>
+              <td>{{ c.row_number|default:"—" }}</td>
+              <td><span class="inv-tag">{{ c.inventory_number|default:"—" }}</span></td>
+              <td class="small muted">{{ c.section.name|capfirst|default:"—" }}</td>
+              <td>
+                {% if c.holder %}
+                  <span class="badge badge-no">{{ c.holder.user.get_full_name|default:c.holder.user.username }}da · {{ c.holder.due_date|date:"d.m.Y" }} gacha</span>
+                {% else %}
+                  <span class="badge badge-ok">Kutubxonada</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+{% endif %}
+{% endblock %}

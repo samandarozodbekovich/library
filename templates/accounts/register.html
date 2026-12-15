@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Ro'yxatdan o'tish{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Ro'yxatdan o'tish</h1>
+  <p class="muted">Emailingizga 6 xonali tasdiqlash kodi yuboriladi.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button type="submit" class="btn btn-block">Kod yuborish</button>
+  </form>
+  <p class="center muted">Hisobingiz bormi? <a href="{% url 'accounts:login' %}">Kirish</a></p>
+</div>
+{% include "_role_group_toggle.html" %}
+{% endblock %}
